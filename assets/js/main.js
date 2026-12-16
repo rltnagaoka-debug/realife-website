@@ -70,11 +70,31 @@
     "chikugo-mizuta": "筑後市大字水田の一棟収益アパートについて",
   };
   const contactPropertyParam = new URLSearchParams(location.search).get("property");
-  if (contactPropertyParam && contactPropertyMap[contactPropertyParam]) {
+  const prefillProperty = (text) => {
     const messageEl = document.getElementById("contact-message");
     if (messageEl && !messageEl.value) {
-      messageEl.value = contactPropertyMap[contactPropertyParam] + "\n\n";
+      messageEl.value = text + "\n\n";
     }
+  };
+  /* Listings added from the admin page are not in the maps above: their public
+     name is read from the listing card on bukken.html instead. */
+  let listedPropertyName = "";
+  if (contactPropertyParam && contactPropertyMap[contactPropertyParam]) {
+    prefillProperty(contactPropertyMap[contactPropertyParam]);
+  } else if (
+    /^[a-z0-9-]+$/.test(contactPropertyParam || "") &&
+    document.getElementById("contact-message")
+  ) {
+    fetch("bukken.html", { cache: "no-cache" })
+      .then((res) => (res.ok ? res.text() : ""))
+      .then((html) => {
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const nameEl = doc.querySelector("#property-" + contactPropertyParam + " .property-name");
+        if (!nameEl) return;
+        listedPropertyName = nameEl.textContent.trim();
+        prefillProperty(listedPropertyName.replace(" ", "の") + "について");
+      })
+      .catch(() => {});
   }
 
   /* Contact form: prefill a ready-made message for non-property inquiries
@@ -122,9 +142,6 @@
       "munakata-hirai": "宗像市平井2丁目 一棟収益アパート",
       "chikugo-mizuta": "筑後市大字水田 一棟収益アパート",
     };
-    const contactPropertyName =
-      (contactPropertyParam && contactPropertyNames[contactPropertyParam]) || "";
-
     let isSubmitting = false;
     contactForm.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -155,6 +172,8 @@
         `住所：${val("contact-address") || "（未入力）"}`,
         `お問い合わせ種別：${typeInput ? typeInput.value : "（未選択）"}`,
       ];
+      const contactPropertyName =
+        (contactPropertyParam && contactPropertyNames[contactPropertyParam]) || listedPropertyName;
       if (contactPropertyName) lines.push(`対象物件：${contactPropertyName}`);
       lines.push(`相談しようと思った一番の理由：${val("contact-reason")}`);
       lines.push("", "お問い合わせ内容：", val("contact-message"), "", `送信日時：${sentAt}`);

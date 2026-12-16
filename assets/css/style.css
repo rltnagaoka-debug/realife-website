@@ -1253,14 +1253,7 @@ button {
    which that particular grid actually puts cards side by side — below
    it the cards stack, where the reservation would just waste space. */
 @media (min-width: 700px) {
-  #property-fukuoka-iikura .property-name,
-  #property-kurume-nishimachi .property-name,
-  #property-kasuga-yayoi .property-name,
-  #property-fukuoka-wajirohigashi .property-name,
-  #property-fukuoka-odo .property-name,
-  #property-munakata-ishimaru .property-name,
-  #property-munakata-hirai .property-name,
-  #property-chikugo-mizuta .property-name {
+  .bukken-grid .property-name {
     min-height: 2.6em;
     display: flex;
     align-items: flex-end;
