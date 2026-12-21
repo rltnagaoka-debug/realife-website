@@ -531,6 +531,7 @@
     let body = "";
     if (n) {
       try {
+        if (C.isExternal(n.href)) throw new Error("external");
         const path = "pages/" + n.href;
         const html = demo ? await (await fetch("../" + path)).text() : await readAt(path, BRANCH);
         body = C.readArticleBody(html);
@@ -540,17 +541,28 @@
     }
     hasBody = body !== null;
     $("#news-form-title").textContent = n ? "お知らせを編集" : "お知らせを追加";
+    nform.elements.url.value = n && C.isExternal(n.href) ? n.href : "";
     nform.elements.date.value = n ? n.date : today();
     if (n) {
       nform.elements.tag.value = n.tag;
       nform.elements.title.value = n.title;
     }
     nform.elements.body.value = body || "";
-    nform.elements.body.required = hasBody;
-    $("#news-body-label").hidden = !hasBody;
-    $("#news-body-note").hidden = hasBody;
+    syncNewsBody();
+    $("#news-body-note").hidden = hasBody || !!nform.elements.url.value;
     openForm(nform);
   };
+
+  /* 外部サイトのURLを入れたら、本文は不要 */
+  const syncNewsBody = () => {
+    const needsBody = hasBody && !nform.elements.url.value.trim();
+    nform.elements.body.required = needsBody;
+    $("#news-body-label").hidden = !hasBody || !needsBody;
+  };
+  nform.elements.url.addEventListener("input", () => {
+    syncNewsBody();
+    $("#news-body-note").hidden = true;
+  });
 
   /* 記事ページの CSS・JS の版は、物件一覧ページに合わせる */
   const versions = (bukken) => ({
@@ -560,8 +572,9 @@
 
   nform.addEventListener("submit", async (e) => {
     e.preventDefault();
+    const url = nform.elements.url.value.trim();
     const item = {
-      href: editingNews ? editingNews.href : "news-" + today().replace(/-/g, "") + "-" + Math.random().toString(36).slice(2, 6) + ".html",
+      href: url || (editingNews && !C.isExternal(editingNews.href) ? editingNews.href : "news-" + today().replace(/-/g, "") + "-" + Math.random().toString(36).slice(2, 6) + ".html"),
       date: nform.elements.date.value,
       tag: nform.elements.tag.value,
       title: nform.elements.title.value.trim(),
@@ -573,6 +586,7 @@
         ["日付", item.date],
         ["種類", item.tag],
         ["タイトル", item.title],
+        ...(url ? [["リンク先", url]] : []),
       ],
       ok: "公開する",
     });
@@ -589,7 +603,7 @@
         { path: PATHS.news, content: lists.news },
         { path: PATHS.index, content: lists.index },
       ];
-      if (hasBody) {
+      if (hasBody && !url) {
         changes.push({ path: "pages/" + item.href, content: C.buildArticle(latest.news, item, body, versions(latest.bukken)) });
       }
       return changes;
@@ -614,6 +628,7 @@
       const path = "pages/" + n.href;
       let article = "";
       try {
+        if (C.isExternal(n.href)) throw new Error("external");
         article = await read(path);
       } catch {
         article = "";

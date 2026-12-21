@@ -179,13 +179,16 @@
   const listNews = (newsHtml) => {
     const list = NEWS_LIST_RE.exec(newsHtml);
     if (!list) throw new Error("お知らせ一覧が見つかりません。");
-    return [...list[2].matchAll(/<a class="news-item" href="([^"]*)">([\s\S]*?)<\/a>/g)].map((m) => ({
-      href: m[1],
+    return [...list[2].matchAll(/<a class="news-item" href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => ({
+      href: unesc(m[1]),
       date: pick(m[2], /class="news-date">([\s\S]*?)<\/span>/).replace(/\./g, "-"),
       tag: pick(m[2], /class="news-tag">([\s\S]*?)<\/span>/),
       title: pick(m[2], /class="news-title">([\s\S]*?)<\/span>/),
     }));
   };
+
+  /* 外部サイトへのリンク（取材記事など）は、そのままのアドレスで新しいタブに開く */
+  const isExternal = (href) => /^https?:\/\//.test(href);
 
   const writeNewsList = (html, items, prefix) =>
     swap(html, NEWS_LIST_RE, (_, open, __, close) => {
@@ -193,7 +196,9 @@
       const body = items
         .map((n) =>
           [
-            `        <a class="news-item" href="${prefix}${n.href}">`,
+            isExternal(n.href)
+              ? `        <a class="news-item" href="${esc(n.href)}" target="_blank" rel="noopener noreferrer">`
+              : `        <a class="news-item" href="${prefix}${n.href}">`,
             `          <span class="news-date">${n.date.replace(/-/g, ".")}</span>`,
             `          <span class="news-tag">${esc(n.tag)}</span>`,
             `          <span class="news-title">${esc(n.title)}</span>`,
@@ -291,6 +296,7 @@
     updateProperty,
     removeProperty,
     listNews,
+    isExternal,
     writeNews,
     readArticleBody,
     buildArticle,

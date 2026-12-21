@@ -126,6 +126,7 @@
         </label>
       </div>
       <label>タイトル<input name="title" required placeholder="年末年始休業のお知らせ" /></label>
+      <label>外部サイトのURL（取材記事などを載せる場合だけ。入れると本文は不要です）<input name="url" type="url" pattern="https?://.+" placeholder="https://" /></label>
       <label id="news-body-label">本文（1行空けると段落が分かれます）<textarea name="body" rows="10"></textarea></label>
       <p class="note" id="news-body-note" hidden>このお知らせの本文は専用のデザインのため、この画面では直せません。日付・種類・タイトル（一覧の表示）だけ変更できます。</p>
       <div class="actions">
@@ -146,7 +147,7 @@
   </div>
 </dialog>
 
-<script src="core.js?v=1"></script>
-<script src="admin.js?v=1"></script>
+<script src="core.js?v=2"></script>
+<script src="admin.js?v=2"></script>
 </body>
 </html>
